@@ -79,6 +79,10 @@ Both the pull request job and the release build [audit the dependencies](../../.
 
 The SDK and installer must trust GitHub Actions for `handotdev/vessel`, workflow `publish-cli.yml`, environment `npm-cli`, with publish permission. Keep that environment restricted to `main`. The workflow has no runtime publishing step.
 
+After a repository rename, check the trusted publisher in the npm settings for **both** [vessel-react](https://www.npmjs.com/package/vessel-react/access) and [create-vessel-app](https://www.npmjs.com/package/create-vessel-app/access) before merging. Compare the owner, repository name, workflow filename and environment with the release job. Check the repository URL in each packed `package.json` too. A GitHub redirect can leave the previous publisher marked valid in npm. The pull request dry run cannot test that identity.
+
+If npm returns `ENEEDAUTH`, check [npm’s troubleshooting guide](https://docs.npmjs.com/trusted-publishers/#troubleshooting) and both registry versions. If only the publisher configuration changed and the original artifact is available, rerun the failed jobs on that release to reuse the exact tested archives. Verify the public package digests and the clean install before updating the website.
+
 To retry, run **Publish Vessel CLI** on **main** from the Actions tab. Identical packages are verified without publishing again. If only the framework reached npm, the next run can finish the installer when the framework checksum matches. A different build gets a fresh version. The workflow stops if either latest tag leaves the configured alpha line. Update the version guards deliberately when moving to another release line.
 
 ## Historical release
