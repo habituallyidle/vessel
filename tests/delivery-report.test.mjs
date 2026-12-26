@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { load, median, report, validate, validateBuilds, validateSoak } from '../native/experiments/phase1/report.mjs'
@@ -58,6 +59,41 @@ test('the updated renderer serves the full burst schedule with the same packaged
     d=>{d.changed.push('bin/vessel-darwin-arm64')},
     d=>{d.waves.find(b=>b.id==='live').batches.pop()},
     d=>{d.blocks.find(b=>b.id==='live').warm.valid--}
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateBurst(run),assert.AssertionError)
+  }
+})
+
+test('the alpha.19 listener comparison includes failed connections and every warmup',()=>{
+  const data=load('burst/release')
+  const file=new URL('../native/experiments/phase1/burst/RELEASE.md',import.meta.url)
+  const driver=readFileSync(new URL('../bench/peers/burst.mjs',import.meta.url))
+  assert.equal(data.script,createHash('sha256').update(driver).digest('hex'))
+  assert.equal(burstReport(data),readFileSync(file,'utf8'))
+  assert.equal(data.pins.preview,load('burst/live').pins.live)
+  assert.notEqual(data.pins.preview,data.pins.release)
+  assert.notEqual(data.builds.preview.listener,data.builds.release.listener)
+  const result=validateBurst(data)
+  assert.equal(result.reference.open256.failed,1964)
+  assert.equal(result.reference.warm256.failed,6966)
+  const rates=id=>data.blocks.filter(b=>b.id===id && b.clients===32 && !b.recovery)
+    .map(b=>1000*b.timed.valid/b.ms)
+  const baseline=rates('reference'), release=rates('release')
+  assert.deepEqual([baseline,release].map(r=>Math.round(median(r))),[28613,36179])
+  assert.equal(release.filter((rate,i)=>rate>baseline[i]).length,20)
+  for (const [id,counts] of Object.entries(result)) {
+    const groups=Object.values(counts)
+    assert.equal(groups.reduce((n,b)=>n+b.total,0),1908736)
+    assert.equal(groups.reduce((n,b)=>n+b.failed,0),id==='reference'?8930:0)
+  }
+  for(const change of [
+    d=>{d.pins.release=d.pins.preview},
+    d=>{d.builds.release.listener=d.builds.preview.listener},
+    d=>{d.waves.find(w=>w.id==='release').batches.pop()},
+    d=>{d.blocks.find(b=>b.id==='release' && b.clients===256).warm.valid--},
+    d=>{d.blocks.pop()}
   ]) {
     const run=structuredClone(data)
     change(run)

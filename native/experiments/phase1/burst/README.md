@@ -1,6 +1,14 @@
 # When 256 clients arrive together
 
-## Repeat with the current preview
+## Alpha.19 release candidate
+
+We repeated both schedules with the [exact packages](release.json.gz) under test on one Apple M4 Pro running macOS. The [alpha.19 candidate](RELEASE.md) completed all **1,908,736** requests. Alpha.18 returned 1,964 HTTP 502 responses in the first simultaneous waves and 6,966 during warmup. Both completed every timed request. We counted every client attempt, with no retries.
+
+At 32 clients, the median throughput of 20 timed blocks rose from 28,613 to 36,179 successful requests per second. The candidate led in all 20 rounds. Median p95 fell from 1.957 to 1.542 ms. These local measurements cover one live catalog page. They include neither TLS nor a public network.
+
+The middle column in the [full table](RELEASE.md) is the preview before the renderer reconnect fix. It also passed every request. The [renderer crash test](../../../../tests/native-supervisor.mjs) exercises the failure that required that fix.
+
+## Repeat with the updated renderer preview
 
 The [updated renderer](../headers/README.md) completed **1,908,736 of 1,908,736 attempts**. The earlier download preview also passed every attempt. On the same Mac, alpha.18 failed 2,012 requests in the first simultaneous waves and another 6,446 during warmup at 256 clients. Every timed block on all three versions passed. Counting only warmed traffic would miss all 8,458 failures.
 
@@ -30,11 +38,12 @@ The fix changed admission during bursts. At 256 clients its median timed through
 
 ## Replay
 
-From the repository root, the first three commands check both archives with no live server. The fourth runs the queue and 256-connection regression checks against an already [packed preview](../../../../tools/npm/RELEASE-READINESS.md).
+From the repository root, the first four commands check the three archives offline. The last command runs the queue and 256-connection regression checks against an already [packed SDK](../../../../tools/npm/RELEASE-READINESS.md).
 
 ```sh
 node native/experiments/phase1/burst.mjs
 node native/experiments/phase1/burst.mjs --headers
+node native/experiments/phase1/burst.mjs --release
 node --test tests/delivery-report.test.mjs
 node tests/native-supervisor.mjs --packed
 ```
@@ -53,4 +62,11 @@ For the [live read repeat](LIVE.md), use the driver from `6232cb3` and substitut
 ```sh
 node bench/peers/burst.mjs --headers "$LAB" .work/burst-live "$ALPHA18" "$RANGES" "$LIVE"
 node native/experiments/phase1/burst.mjs --inspect .work/burst-live/burst.json.gz
+```
+
+For the [alpha.19 release run](RELEASE.md), pass the published alpha.18 package, the `1cd0a60` preview built with `VESSEL_NPM_VERSION=0.2.0-alpha.19`, and the published alpha.19 package. The driver verifies the SHA-512 of all three packages. The two alpha.19 builds have the same version string and different checksums. Only their three platform listeners differ.
+
+```sh
+node bench/peers/burst.mjs --release "$LAB" .work/burst-release "$ALPHA18" "$PREVIEW" "$ALPHA19"
+node native/experiments/phase1/burst.mjs --inspect .work/burst-release/burst.json.gz
 ```

@@ -10,7 +10,9 @@ import { load, median } from './report.mjs'
 
 const hash = bytes=>createHash('sha256').update(bytes).digest('hex')
 const driver='843e3f0a3c0f6457ffcdebcdde43bd39531f40d24a107daa11b574a52bf9fb31'
-const versions=data=>data.pins.live ? ['reference','ranges','live'] : ['reference','api','fixed']
+const releaseDriver='d7990de815e68147b80597999a3bab269f4800e2d08f573aabf468a2632415f9'
+const versions=data=>data.pins.release ? ['reference','preview','release'] :
+  data.pins.live ? ['reference','ranges','live'] : ['reference','api','fixed']
 const same = assert.deepEqual
 const sha = /^[a-f0-9]{64}$/
 const number = n=>n.toLocaleString('en-US')
@@ -46,22 +48,32 @@ function capture(path) {
 export function validateBurst(data) {
   const ids=versions(data)
   const live=ids[2]==='live'
+  const release=ids[2]==='release'
   const runOrder=i=>[0,1,2].map(j=>ids[(i+(i%6<3?j:2-j))%3])
   const published=JSON.parse(readFileSync(new URL('../../../examples/docs/public/benchmarks-stress-18.json',import.meta.url)))
   const original=published.servers.vessel
+  assert.equal(data.waves.length,published.openingPattern.launches.length*ids.length,'Incomplete launch schedule')
+  // One extra recovery block follows the 256-client block on every launch.
+  assert.equal(data.blocks.length,published.rounds*ids.length*(published.levels.length+1),'Incomplete stress schedule')
   same(data.plans,{'open-18':published.openingPattern.scheduleSha256,'stress-18':published.scheduleSha256})
   same([data.host.platform,data.host.arch,data.host.client,data.host.cpu],['darwin','arm64','v22.18.0','Apple M4 Pro'])
   assert.equal(data.lock,original.lockSha256)
   assert.equal(data.meter,'fe39485b15e53390882a202ff70a2e4e07a2750976339a0d47f552ad135aba62')
   assert.equal(data.binary,'7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470')
   const originalDriver='85e401fadb0e1becb399919706755eee8417b8bc1d446ecc26c298ea546f37c7'
-  assert.ok(data.script===driver || (!live && data.script===originalDriver))
+  const drivers=release?[releaseDriver]:live?[releaseDriver,driver]:[releaseDriver,driver,originalDriver]
+  assert.ok(drivers.includes(data.script))
   assert.match(data.source,sha)
   const reference='sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
-  same(data.pins,live ? {
+  const preview='sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+  same(data.pins,release ? {
+    reference,
+    preview,
+    release:'sha512-1k5oGtjlI20YuHopOP493tVb7TR0cWrYHEeYeySLiQ1iOf3MHpVm8NcM07zhYxviMK13TY0YYS6CmkW6Q2QaUQ=='
+  } : live ? {
     reference,
     ranges:'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA==',
-    live:'sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+    live:preview
   } : {
     reference,
     api:'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',
@@ -70,7 +82,8 @@ export function validateBurst(data) {
   same(data.changed,live?['src/runtime.mjs']:['bin/vessel-darwin-arm64','bin/vessel-linux-arm64','bin/vessel-linux-x64'])
   const current='7f93c2dc39b765e10fbe35b7c91c6d3ba8816b7d464a39a8db54161abeae6c48'
   const originalListener='a807a3d26da99b74c521381cb15484063aa5014500d880a05cde0042a3c400ac'
-  const listeners=live?[originalListener,current,current]:[originalListener,
+  const finalListener='395a218af8793b9405a09935fd1a3b444d04d79f696ec7998cc7b0f06097df84'
+  const listeners=release?[originalListener,current,finalListener]:live?[originalListener,current,current]:[originalListener,
     '754aa14fc99ac4ec85999b751e0cde619992610266e394d5dcec624aadd8c625','403d4dd7f12cfae443ae7893a4df79796ad516592e0b66470fe6b893d240999a']
   for (const [i,id] of ids.entries()) {
     const build=data.builds[id]
@@ -173,8 +186,13 @@ export function burstReport(data=load('burst/attempts'),archived=true) {
   const counts=validateBurst(data)
   const ids=versions(data)
   const live=ids[2]==='live'
-  const labels=live?['alpha.18','Earlier preview','Updated preview']:['alpha.18','Before queue fix','After queue fix']
-  if (archived && live) {
+  const release=ids[2]==='release'
+  const labels=release?['alpha.18','Pre-release build','alpha.19']:
+    live?['alpha.18','Earlier preview','Updated preview']:['alpha.18','Before queue fix','After queue fix']
+  if (archived && release) {
+    assert.equal(data.source,'ac9c74904fcf875f4a17bf9e4d5979cfd5ac6ccc84bfffac57af12406d5c7be5')
+    assert.equal(hash(JSON.stringify(data)),'b062bc74f2c9c997b2974406a9b1540caeaef92b104e1989346e3224c81488fc')
+  } else if (archived && live) {
     assert.equal(data.source,'6fdbdc7d09daad74097f3377ce540f541673ecc2e28fc24b9850755013ebd609')
     assert.equal(hash(JSON.stringify(data)),'7c5fff419557b29d50ede9a1d2ae0b9f1b3e5f15f624182cafa453a5b7807d3d')
   } else if (archived) {
@@ -182,6 +200,7 @@ export function burstReport(data=load('burst/attempts'),archived=true) {
     assert.equal(hash(JSON.stringify(data)),'edcf95724ffa764f25884c0220249a1089fa6c4c4553410c5e3b6723664d1d66')
   }
   const lines=['# Fresh connections on the 101-route catalog','',
+    ...(release?['We tested the [alpha.18](https://www.npmjs.com/package/vessel-react/v/0.2.0-alpha.18) and [alpha.19](https://github.com/handotdev/vessel/commit/b8c2e544e0d43f6ebd4358806915884f260e1bf6) SDKs on one Apple M4 Pro running macOS. The pre-release build and alpha.19 generated identical application manifests. Only the three platform listeners changed between those two packages.','']:[]),
     ...(live?['These previews have identical Blood binaries and app builds. The only package file that changed is the [request handling code](../headers/README.md).','']:[]),
     'The [method and limits](README.md) explain the two experiments. Each cell below counts failed attempts / total attempts. The three builds ran in rotating order. The first experiment used 32 launches per build, the second 20. All clients used local HTTP/1.1 with identity encoding and no retries.','',
     '| Attempt group | '+labels.join(' | ')+' |','| --- | ---: | ---: | ---: |']
@@ -224,6 +243,7 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const [mode,path]=process.argv.slice(2)
   if (!mode) process.stdout.write(burstReport())
   else if (mode==='--headers') process.stdout.write(burstReport(load('burst/live')))
+  else if (mode==='--release') process.stdout.write(burstReport(load('burst/release')))
   else {
     assert(['--capture','--inspect'].includes(mode) && path)
     const data=capture(path)
