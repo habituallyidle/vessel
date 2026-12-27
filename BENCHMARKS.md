@@ -4,7 +4,7 @@
 
 ## Compressed npm downloads
 
-The [alpha.19 SDK](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.19.tgz) contains 920,977 bytes, up from 837,453 for [alpha.18](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz). The [alpha.19 starter](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.19.tgz) contains 77,894 bytes, down from 80,292. We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+The [alpha.20 SDK](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.20.tgz) contains 920,996 bytes, up from 920,977 for [alpha.19](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.19.tgz). The [alpha.20 starter](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.20.tgz) contains 77,899 bytes, up from 77,894. We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
 
 ## Alpha.19 on fresh connections
 

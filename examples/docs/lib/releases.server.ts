@@ -1,4 +1,5 @@
 import alpha19 from "./npm-alpha-19.json" with { type: "json" }
+import alpha20 from "./npm-alpha-20.json" with { type: "json" }
 
 // Newest first. Published times are the vessel-react registry timestamps in UTC.
 type Release = {
@@ -7,19 +8,31 @@ type Release = {
   title: string
   notes: string[]
   guide?: { label: string; href: string }
+  benchmark?: { label: string; href: string }
 }
 
 export const releases: Release[] = [
+  {
+    version: alpha20.framework.version,
+    published: alpha20.framework.published,
+    title: "Check shared controls once per build",
+    notes: [
+      "If several pages import the same interactive button, Vessel checks its module once per production build. Each page still has to import a valid component before Vessel can hydrate just the button.",
+    ],
+    guide: { label: "Make one control interactive", href: "/rendering#islands" },
+  },
   {
     version: alpha19.framework.version,
     published: alpha19.framework.published,
     title: "Serve public pages directly from Blood",
     notes: [
-      "Add `export const prerender = true` to a public page. Blood can serve its HTML and navigation data straight from the build. Requests with cookies or authorization still run your app in Node.js.",
-      "Blood now queues new connections when the React renderer is busy. On supported Node.js versions, Blood also restarts a crashed renderer. Vessel never replays a form submission that may have reached the app.",
-      "Visitors can resume a download or seek through a video in `public/` with a byte range request.",
+      "Add `export const prerender = true` to a public page. Blood serves the built HTML and navigation data to anonymous visitors. A visitor with a session cookie gets a live React render in Node.js at the same URL.",
+      "Blood queues new connections when the renderer is busy. On supported Node.js versions, it can restart a crashed renderer while continuing to serve public files and prerendered pages. Vessel never replays a form submission that may have reached your app.",
+      "Files in `public/` now support byte ranges. Visitors can resume downloads and seek through videos.",
+      "We sent 1,908,736 requests to a live React page in a 101-route catalog on one Apple M4 Pro over loopback. Alpha.19 completed every request. Alpha.18 returned 8,930 HTTP 502 responses on fresh connections. With 32 clients, median throughput rose 26%, from 28,613 to 36,179 requests per second.",
     ],
     guide: { label: "Serve public pages alongside live routes", href: "/deployment#mixed-pages" },
+    benchmark: { label: "See the benchmark and test conditions", href: "https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md" },
   },
   {
     version: "0.2.0-alpha.18",

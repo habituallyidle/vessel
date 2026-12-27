@@ -603,13 +603,20 @@ try {
       assert.deepEqual(state.data.releases.map(release => release.version), versions)
       const entries = document.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
       assert.equal(entries.length, releases.length)
-      for (const [i, { version, published, guide }] of releases.entries()) {
+      for (const [i, { version, published, guide, benchmark }] of releases.entries()) {
         const entry = entries[i]
         assert.ok(Date.parse(published) < (i ? Date.parse(releases[i - 1].published) : Infinity), 'Newest first')
         assert.ok(entry.includes('id="v' + version + '"') && entry.includes('href="#v' + version + '"'), version)
         assert.ok(entry.includes('href="https://www.npmjs.com/package/vessel-react/v/' + version + '"'), version)
         assert.ok(entry.includes('dateTime="' + published + '"'), version)
         assert.equal(entry.includes('>Latest<'), i === 0)
+        if (version === '0.2.0-alpha.19') {
+          assert.equal(benchmark?.href, 'https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md')
+          assert.ok(entry.includes('href="' + benchmark.href + '"'))
+          for (const detail of ['prerender = true', 'session cookie', 'restart a crashed renderer', 'byte ranges',
+            '1,908,736 requests', 'live React page', '8,930 HTTP 502', '32 clients', '26%', '28,613 to 36,179'])
+            assert.ok(entry.includes(detail), 'Missing alpha.19 changelog detail: ' + detail)
+        }
         if (guide) {
           assert.ok(entry.includes('href="' + guide.href + '"'), version)
           const [target, anchor] = guide.href.split('#')
@@ -745,13 +752,27 @@ try {
       const recent = downloads.comparison.rows[0]
       assert.equal(downloads.title, 'npm downloads through ' + recent[0].split('-')[1])
       assert.ok(downloads.text[0].includes(recent[0]))
-      const registry = json(join(site, 'lib/npm-alpha-19.json'))
-      assert.equal(registry.framework.version, '0.2.0-alpha.19')
-      assert.equal(registry.generator.version, registry.framework.version)
-      assert.equal(registry.framework.integrity, json(join(site, 'package-lock.json')).packages['node_modules/vessel-react'].integrity)
-      assert.deepEqual(recent, [sdk.version, display(registry.framework.size), display(registry.generator.size)])
-      assert.ok(downloads.text[0].includes('83,524 bytes larger'))
-      assert.ok(downloads.text[0].includes('2,398 bytes smaller'))
+      const pin = json(join(site, 'package-lock.json')).packages['node_modules/vessel-react']
+      for (const [index, edition] of [20, 19].entries()) {
+        const { framework, generator } = json(join(site, 'lib/npm-alpha-' + edition + '.json'))
+        assert.equal(framework.version, '0.2.0-alpha.' + edition)
+        assert.equal(generator.version, framework.version)
+        assert.equal(releases[index].version, framework.version)
+        assert.equal(releases[index].published, framework.published)
+        assert.deepEqual(downloads.comparison.rows[index], [framework.version, display(framework.size), display(generator.size)])
+        for (const item of [framework, generator]) {
+          assert.equal(item.url, 'https://registry.npmjs.org/' + item.name + '/-/' + item.name + '-' + item.version + '.tgz')
+          assert.match(item.integrity, /^sha512-[a-zA-Z0-9+/]{86}==$/)
+          assert.ok(Date.parse(item.published) > 0)
+        }
+        if (!index) {
+          assert.equal(framework.version, sdk.version)
+          assert.equal(framework.integrity, pin.integrity)
+          assert.equal(framework.url, pin.resolved)
+        }
+      }
+      assert.ok(downloads.text[0].includes('19 bytes larger'))
+      assert.ok(downloads.text[0].includes('5 bytes larger'))
       assert.deepEqual(downloads.comparison.rows.find(row => row[0] === '0.2.0-alpha.18'),
         ['0.2.0-alpha.18', '837,453', '80,292'])
       for (const [edition, summary] of [['17', checked.previousSummary], ['18', checked.current]]) {

@@ -859,14 +859,15 @@ The other frameworks ran separately for 6 rounds. That comparison has no matched
 
 Package sizes and changes between versions
 
-### npm downloads through alpha.19
+### npm downloads through alpha.20
 
-Compared with 0.2.0-alpha.18, the `vessel-react` archive for 0.2.0-alpha.19 is 83,524 bytes larger. The `create-vessel-app` generator is 2,398 bytes smaller.
+Compared with 0.2.0-alpha.19, the `vessel-react` archive for 0.2.0-alpha.20 is 19 bytes larger. The `create-vessel-app` generator is 5 bytes larger.
 
 These are compressed npm downloads before installing dependencies. Browser JavaScript is measured separately.
 
 | Release | SDK (bytes) | Generator (bytes) |
 | --- | --- | --- |
+| 0.2.0-alpha.20 | 920,996 | 77,899 |
 | 0.2.0-alpha.19 | 920,977 | 77,894 |
 | 0.2.0-alpha.18 | 837,453 | 80,292 |
 | 0.2.0-alpha.17 | 882,674 | 80,089 |
