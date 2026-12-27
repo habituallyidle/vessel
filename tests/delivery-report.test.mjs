@@ -8,6 +8,7 @@ import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
 import { checkClock, checkHost } from '../bench/peers/clock.mjs'
 import { peerReport, validatePeers } from '../native/experiments/phase1/peers.mjs'
 import { burstReport, validateBurst } from '../native/experiments/phase1/burst.mjs'
+import { connectionSection } from '../examples/docs/lib/stress.server.ts'
 
 test('all connection attempts count, including warmups, recovery and reused sockets',()=>{
   const data=load('burst/attempts')
@@ -79,13 +80,25 @@ test('the alpha.19 listener comparison includes failed connections and every war
   assert.notEqual(data.pins.preview,data.pins.release)
   assert.notEqual(data.builds.preview.listener,data.builds.release.listener)
   const result=validateBurst(data)
-  assert.equal(result.reference.open256.failed,1964)
+  assert.deepEqual([result.reference.open256.failed,result.reference.open256.total],[1964,4096])
+  assert.deepEqual([result.reference.open256.affected,result.release.open256.affected],[16,0])
   assert.equal(result.reference.warm256.failed,6966)
-  const rates=id=>data.blocks.filter(b=>b.id===id && b.clients===32 && !b.recovery)
-    .map(b=>1000*b.timed.valid/b.ms)
-  const baseline=rates('reference'), release=rates('release')
-  assert.deepEqual([baseline,release].map(r=>Math.round(median(r))),[28613,36179])
-  assert.equal(release.filter((rate,i)=>rate>baseline[i]).length,20)
+  const rows=[32,64,128,256].map(clients=>{
+    const blocks=['reference','release'].map(id=>data.blocks.filter(b=>b.id===id && b.clients===clients && !b.recovery))
+    const rates=blocks.map(group=>group.map(b=>1000*b.timed.valid/b.ms))
+    const throughput=rates.map(median)
+    const p95=blocks.map(group=>median(group.map(b=>b.complete.p95)))
+    assert.deepEqual(blocks[0].map(b=>b.round),blocks[1].map(b=>b.round))
+    assert.equal(rates[1].filter((rate,i)=>rate>rates[0][i]).length,20)
+    if (clients===32) {
+      assert.deepEqual(throughput.map(Math.round),[28613,36179])
+      assert.deepEqual(p95.map(n=>n.toFixed(3)),['1.957','1.542'])
+      assert.equal(Math.round(100*(throughput[1]/throughput[0]-1)),26)
+      assert.equal(Math.round(100*(1-p95[1]/p95[0])),21)
+    }
+    return [String(clients),...throughput.map(n=>Math.round(n).toLocaleString('en-US')),...p95.map(n=>n.toFixed(3)+' ms')]
+  })
+  assert.deepEqual(connectionSection.comparison.rows,rows)
   for (const [id,counts] of Object.entries(result)) {
     const groups=Object.values(counts)
     assert.equal(groups.reduce((n,b)=>n+b.total,0),1908736)

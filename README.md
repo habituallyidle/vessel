@@ -110,12 +110,13 @@ Each request looked up a record in memory and rendered a new page. We ran 32 con
 [See the alpha.15 chart](https://github.com/handotdev/vessel/blob/d63293a6598c28c7c9102f0cb9875818e8c32e0d/BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
 
 <details>
-<summary>npm download sizes through alpha.20</summary>
+<summary>npm download sizes through alpha.21</summary>
 
-Compared with alpha.19, the `vessel-react` SDK grew by **19 bytes** and the `create-vessel-app` starter grew by **5 bytes**. Each size links to the compressed npm archive.
+Compared with alpha.20, the `vessel-react` SDK grew by **358 bytes** and the `create-vessel-app` starter shrank by **8 bytes**. Each size links to the compressed npm archive.
 
 | Release | SDK | Starter |
 | --- | ---: | ---: |
+| 0.2.0-alpha.21 | [921,354](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.21.tgz) | [77,891](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.21.tgz) |
 | 0.2.0-alpha.20 | [920,996](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.20.tgz) | [77,899](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.20.tgz) |
 | 0.2.0-alpha.19 | [920,977](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.19.tgz) | [77,894](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.19.tgz) |
 | 0.2.0-alpha.18 | [837,453](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) | [80,292](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.18.tgz) |

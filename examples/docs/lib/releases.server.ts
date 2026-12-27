@@ -1,5 +1,6 @@
 import alpha19 from "./npm-alpha-19.json" with { type: "json" }
 import alpha20 from "./npm-alpha-20.json" with { type: "json" }
+import alpha21 from "./npm-alpha-21.json" with { type: "json" }
 
 // Newest first. Published times are the vessel-react registry timestamps in UTC.
 type Release = {
@@ -13,6 +14,16 @@ type Release = {
 
 export const releases: Release[] = [
   {
+    version: alpha21.framework.version,
+    published: alpha21.framework.published,
+    title: "Keep your place after a refresh",
+    notes: [
+      "Refresh a page or come back from another site and Vessel restores your scroll position in the same tab. If you scroll before React starts, Vessel keeps your new position.",
+      "This works when the tab can use session storage. Static exports use the browser’s own scroll restoration.",
+    ],
+    guide: { label: "Link between pages", href: "/routing#part-3" },
+  },
+  {
     version: alpha20.framework.version,
     published: alpha20.framework.published,
     title: "Check shared controls once per build",
@@ -24,15 +35,17 @@ export const releases: Release[] = [
   {
     version: alpha19.framework.version,
     published: alpha19.framework.published,
-    title: "Serve public pages directly from Blood",
+    title: "From 8,930 errors to zero",
     notes: [
-      "Add `export const prerender = true` to a public page. Blood serves the built HTML and navigation data to anonymous visitors. A visitor with a session cookie gets a live React render in Node.js at the same URL.",
-      "Blood queues new connections when the renderer is busy. On supported Node.js versions, it can restart a crashed renderer while continuing to serve public files and prerendered pages. Vessel never replays a form submission that may have reached your app.",
+      "We sent 1,908,736 requests per version to a live React page on one Apple M4 Pro. Alpha.18 returned 8,930 HTTP 502 responses during bursts and warmup at 256 clients. Alpha.19 completed every request.",
+      "When the React renderer’s connection queue filled up, Blood used to return a 502 immediately. It now holds unsent requests for up to 500 ms while it connects. It never replays a form submission that may have reached your app.",
+      "Vessel now builds request headers once on live reads. After warmup with 32 clients, median throughput rose 26%, from 28,613 to 36,179 requests per second. Median p95 latency fell 21%, from 1.957 ms to 1.542 ms.",
+      "Add `export const prerender = true` to let Blood serve built HTML and navigation data directly to anonymous visitors. A visitor with a session cookie still gets a live React render in Node.js at the same URL.",
+      "On supported Node.js versions, Blood can restart a crashed renderer while continuing to serve public files and prerendered pages.",
       "Files in `public/` now support byte ranges. Visitors can resume downloads and seek through videos.",
-      "We sent 1,908,736 requests to a live React page in a 101-route catalog on one Apple M4 Pro over loopback. Alpha.19 completed every request. Alpha.18 returned 8,930 HTTP 502 responses on fresh connections. With 32 clients, median throughput rose 26%, from 28,613 to 36,179 requests per second.",
     ],
     guide: { label: "Serve public pages alongside live routes", href: "/deployment#mixed-pages" },
-    benchmark: { label: "See the benchmark and test conditions", href: "https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md" },
+    benchmark: { label: "Compare alpha.18 and alpha.19", href: "/benchmarks#connections-19" },
   },
   {
     version: "0.2.0-alpha.18",

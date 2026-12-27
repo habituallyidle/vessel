@@ -466,13 +466,14 @@ export async function checkBrowser(origin, paths, boot) {
       if (path === '/cache') await checkOutline(page)
       if (path === '/' || path.startsWith('/benchmarks')) {
         await page.locator('main details').evaluateAll(details => details.forEach(d => { d.open = true }))
-        // The connection table is indexed by client count. Its row labels need no framework logo.
+        // Connection tables use client counts for row labels.
         if (path === '/benchmarks') {
-          assert.deepEqual(await page.locator('#stress-18 th[scope="row"]').allTextContents(), ['32', '64', '128', '256'])
+          for (const table of ['#stress-18', '#connections-19'])
+            assert.deepEqual(await page.locator(table + ' th[scope="row"]').allTextContents(), ['32', '64', '128', '256'])
           assert.equal(await page.locator('#downloads a[href="/benchmarks-stress-18.json"][download]').count(), 1)
         }
         // SDK changes, static exports and package sizes also use non-framework row labels.
-        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]:not(#release th, #static-export th, #package-versions th, #stress-18 th)')
+        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]:not(#release th, #static-export th, #package-versions th, #stress-18 th, #connections-19 th)')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
           const logo = row.querySelector('.frameworkLogo[aria-hidden="true"]')
           if (!logo || !logo.offsetWidth || !logo.offsetHeight) return null
@@ -554,7 +555,7 @@ export async function checkBrowser(origin, paths, boot) {
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
-    const release = page.locator('main article').nth(4)
+    const release = page.locator('main article[id="v0.2.0-alpha.19"]')
     const anchor = await release.getAttribute('id')
     async function expectReleaseInView() {
       await page.waitForURL(origin + '/changelog#' + anchor)
@@ -570,6 +571,12 @@ export async function checkBrowser(origin, paths, boot) {
     assert.equal(await page.evaluate(() => window.guideSession), token)
     await page.reload()
     await expectReleaseInView()
+    await release.locator('a[href="/benchmarks#connections-19"]').click()
+    await page.waitForURL(origin + '/benchmarks#connections-19')
+    const comparison = page.locator('#connections-19[open] tbody')
+    await comparison.waitFor()
+    assert.deepEqual(await comparison.locator('tr').first().locator('td').allTextContents(),
+      ['28,613', '36,179', '1.957 ms', '1.542 ms'])
     await page.goto(origin + '/from-next')
     await page.waitForURL(origin + '/migration#nextjs')
     await page.locator('html[data-bless-ready="true"] #nextjs').waitFor()

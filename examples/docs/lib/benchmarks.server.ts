@@ -1,5 +1,5 @@
 import { recent, latestCharts, latestFrameworks, latestHeadline, linuxSection, developmentSection, previousLinux, previousDevelopment } from "./latest.server.ts"
-import { stressSection } from "./stress.server.ts"
+import { connectionSection, stressSection } from "./stress.server.ts"
 import { followupSection, previousSection, latestSection, type FollowupViews } from "./followup.server.ts"
 import catalog from "../public/benchmarks.json" with { type: "json" }
 import { benchmarkPage } from "./contents.ts"
@@ -137,7 +137,7 @@ const groups: Group[] = [
   {
     id: "releases", title: "Vessel releases", caption: "Package sizes and changes between versions",
     sections: [
-      details("package-versions"), previousLinux, { ...previousSection, collapsed: true }, previousDevelopment,
+      connectionSection, details("package-versions"), previousLinux, { ...previousSection, collapsed: true }, previousDevelopment,
       { ...followupSection, collapsed: true }, details("release"), details("package"), details("first-build"), details("static-export"),
     ],
   },

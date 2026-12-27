@@ -610,11 +610,16 @@ try {
         assert.ok(entry.includes('href="https://www.npmjs.com/package/vessel-react/v/' + version + '"'), version)
         assert.ok(entry.includes('dateTime="' + published + '"'), version)
         assert.equal(entry.includes('>Latest<'), i === 0)
+        if (version === '0.2.0-alpha.21') {
+          assert.ok(entry.includes('scroll position') && entry.includes('session storage'))
+          assert.equal(guide?.href, '/routing#part-3')
+        }
         if (version === '0.2.0-alpha.19') {
-          assert.equal(benchmark?.href, 'https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md')
+          assert.equal(benchmark?.href, '/benchmarks#connections-19')
           assert.ok(entry.includes('href="' + benchmark.href + '"'))
           for (const detail of ['prerender = true', 'session cookie', 'restart a crashed renderer', 'byte ranges',
-            '1,908,736 requests', 'live React page', '8,930 HTTP 502', '32 clients', '26%', '28,613 to 36,179'])
+            'From 8,930 errors to zero', '500 ms', 'request headers', '1,908,736 requests', 'live React page', '8,930 HTTP 502',
+            '32 clients', '26%', '28,613 to 36,179', '21%', '1.957 ms to 1.542 ms'])
             assert.ok(entry.includes(detail), 'Missing alpha.19 changelog detail: ' + detail)
         }
         if (guide) {
@@ -741,7 +746,13 @@ try {
       assert.ok(stress.text[2].includes(display(peak.recovery) + ' failures in 40,960 attempts'))
       assert.ok(stress.text[3].includes('alpha.19 completed all 1,908,736 requests'))
       assert.ok(stress.text[3].includes('Alpha.18 returned 8,930 HTTP 502 responses'))
+      const connection = sections.find(s => s.id === 'connections-19')
+      assert.equal(connection.collapsed, true)
+      assert.ok(document.includes('id="connections-19"') && document.includes('href="#connections-19"'))
+      for (const detail of ['1,964 of 4,096', '6,966 errors', 'all 80 paired comparisons', '26%', '21%', '1.542 ms', '10.148 ms'])
+        assert.ok(document.includes(detail) && results.includes(detail), 'Missing connection result: ' + detail)
       assert.ok(document.includes('href="https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md"'))
+      assert.ok(document.includes('href="https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/README.md#replay"'))
       const { together, staged, later } = checked.stress.opening
       assert.ok(stress.after.includes(display(together) + ' failures in 4,096 first requests'))
       assert.ok(stress.after.includes('groups of 32 produced ' + display(staged) + ' failures'))
@@ -753,7 +764,7 @@ try {
       assert.equal(downloads.title, 'npm downloads through ' + recent[0].split('-')[1])
       assert.ok(downloads.text[0].includes(recent[0]))
       const pin = json(join(site, 'package-lock.json')).packages['node_modules/vessel-react']
-      for (const [index, edition] of [20, 19].entries()) {
+      for (const [index, edition] of [21, 20, 19].entries()) {
         const { framework, generator } = json(join(site, 'lib/npm-alpha-' + edition + '.json'))
         assert.equal(framework.version, '0.2.0-alpha.' + edition)
         assert.equal(generator.version, framework.version)
@@ -771,8 +782,8 @@ try {
           assert.equal(framework.url, pin.resolved)
         }
       }
-      assert.ok(downloads.text[0].includes('19 bytes larger'))
-      assert.ok(downloads.text[0].includes('5 bytes larger'))
+      assert.ok(downloads.text[0].includes('358 bytes larger'))
+      assert.ok(downloads.text[0].includes('8 bytes smaller'))
       assert.deepEqual(downloads.comparison.rows.find(row => row[0] === '0.2.0-alpha.18'),
         ['0.2.0-alpha.18', '837,453', '80,292'])
       for (const [edition, summary] of [['17', checked.previousSummary], ['18', checked.current]]) {

@@ -1,0 +1,20 @@
+{
+  "framework": {
+    "name": "vessel-react",
+    "version": "0.2.0-alpha.21",
+    "integrity": "sha512-BUakbHkK7yyPau5NOPI98MzOtAqLxDQxBtdRocsVKA2cCnRX3yL4/UGIoFr4yHwadkdA+BiWppO/7Hpvbij64g==",
+    "filename": "vessel-react-0.2.0-alpha.21.tgz",
+    "size": 921354,
+    "published": "2026-12-27T05:36:40.119Z",
+    "url": "https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.21.tgz"
+  },
+  "generator": {
+    "name": "create-vessel-app",
+    "version": "0.2.0-alpha.21",
+    "integrity": "sha512-p2ks0tuseb0ZU7CBqjnrGoHIEOJ+rzJllvL3qsneDFDc0woVYu05d2267JtptM61/tzdk8JzkspMSHHUNW3L3g==",
+    "filename": "create-vessel-app-0.2.0-alpha.21.tgz",
+    "size": 77891,
+    "published": "2026-12-27T05:39:06.474Z",
+    "url": "https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.21.tgz"
+  }
+}
