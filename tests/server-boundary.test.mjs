@@ -61,6 +61,28 @@ for (const dev of [false, true]) {
     await assert.rejects(compile(),/Server-only dependency/)
   })
 
+  test(mode + ' bundles a package whose index reaches its own server.js', async t => {
+    const { put, compile } = project(t, dev)
+    const pkg = 'node_modules/@demo/icons/'
+    put(pkg+'package.json', JSON.stringify({name:'@demo/icons',type:'module',exports:{'.':'./index.js','./rack':'./server.js'}}))
+    put(pkg+'index.js', `export { default as House } from './house.js'; export { default as Server } from './server.js'`)
+    put(pkg+'house.js', `export default 'house'`)
+    put(pkg+'server.js', `export default 'server'`)
+    const page = name => `
+      import { useState } from 'react'
+      ${name}
+      export default function Page() { const [n,set]=useState(0); return <button onClick={()=>set(n+1)}>{Icon}{n}</button> }
+    `
+    put('app/page.tsx', page(`import { House as Icon } from '@demo/icons'`))
+    await compile()
+    put('app/page.tsx', page(`import Icon from '@demo/icons/rack'`))
+    await assert.rejects(compile(), /Server-only dependency/)
+    put(pkg+'index.js', `export { default as House } from './house.server.js'`)
+    put(pkg+'house.server.js', `export default 'house'`)
+    put('app/page.tsx', page(`import { House as Icon } from '@demo/icons'`))
+    await assert.rejects(compile(), /belongs on the server/)
+  })
+
   test(mode + ' resolves package styles and CSS modules with the same exports on both sides', async t => {
     const { out, put, compile } = project(t, dev)
     const pkg = 'node_modules/@demo/theme/'
