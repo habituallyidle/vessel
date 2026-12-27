@@ -15,13 +15,14 @@ function revive(state) {
 const initial = revive(JSON.parse(document.getElementById('__bless').textContent))
 const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
-let positions = savedPositions()
+let positions, savedOnHide
 let index, indexURL, active, serial = 0, pageKey = 0
 let current = history.state?.__blessID ?? Math.random()
 let activePath = location.pathname
 // A static host only has HTML. Let the browser follow links and restore
 // scroll positions without first asking that host for a JSON snapshot.
 if (!initial.static) {
+  positions = savedPositions()
   history.scrollRestoration = 'manual'
   history.replaceState({ ...history.state, __blessID: current }, '')
   const saved = positions.get(current)
@@ -32,12 +33,18 @@ if (!initial.static) {
 // Keep positions for this tab so a refresh or a return from another site can
 // restore them. Storage can be unavailable or hold unreadable data.
 function savedPositions(fallback = new Map()) {
-  try { return new Map(JSON.parse(sessionStorage.getItem('vessel:scroll'))) } catch { return fallback }
+  try {
+    const value = sessionStorage.getItem('vessel:scroll')
+    return value == null ? fallback : new Map(JSON.parse(value))
+  } catch { return fallback }
 }
 
 function savePositions() {
   remember()
-  try { sessionStorage.setItem('vessel:scroll', JSON.stringify([...positions])) } catch {}
+  try {
+    sessionStorage.setItem('vessel:scroll', JSON.stringify([...positions]))
+    savedOnHide = true
+  } catch { savedOnHide = false }
 }
 
 function remember() {
@@ -48,7 +55,7 @@ if (!initial.static) {
   window.addEventListener('scroll', remember, { passive: true })
   window.addEventListener('pagehide', savePositions)
   // Pages visited since this one was cached have saved newer positions.
-  window.addEventListener('pageshow', event => { if (event.persisted) positions = savedPositions(positions) })
+  window.addEventListener('pageshow', event => { if (event.persisted && savedOnHide) positions = savedPositions(positions) })
 }
 
 function Failure({ status, title, detail }) {

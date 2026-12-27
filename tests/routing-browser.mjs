@@ -194,6 +194,24 @@ async function checkScroll(browser, dir) {
     await page.goto(server.url + '/docs/caf%C3%A9/start')
     await ready(page)
     await scrolled(0)
+
+    // A cached document still has its own history if the storage write failed.
+    await page.evaluate(() => scrollTo(0, 800))
+    await page.getByRole('link', { name: 'Home', exact: true }).evaluate(link => link.click())
+    await heading(page, 'Welcome')
+    await scrolled(0)
+    await page.evaluate(() => {
+      // Simulate the cache lifecycle even when the test browser disables it.
+      const setItem = Storage.prototype.setItem
+      try {
+        Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') }
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+      } finally { Storage.prototype.setItem = setItem }
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    await page.goBack()
+    await heading(page, 'café / start')
+    await scrolled(800)
     await page.close()
   } finally { await server.stop() }
 }
