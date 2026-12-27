@@ -40,6 +40,9 @@ export const stressSection = {
     "After each 256-client test we opened 32 fresh connections to check recovery. We counted " + format(recovery) +
       " failures in " + format(study.recovery * study.rounds) + " attempts. The load generator and server shared one Apple M4 Pro. " +
       "The [homepage comparison](#latest-results) used 32 clients in a Linux virtual machine.",
+    "In a [separate repeat with alpha.19](https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md), " +
+      "alpha.19 completed all 1,908,736 requests. Alpha.18 returned 8,930 HTTP 502 responses. " +
+      "Both completed every timed request after warmup. The table below shows the original alpha.18 study.",
   ],
   comparison: {
     label: "Vessel alpha.18 on macOS by client count",

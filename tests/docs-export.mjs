@@ -732,6 +732,9 @@ try {
       assert.ok(stress.text[0].includes((100 * peak.warm502 / 40960).toFixed(1) + '%'))
       assert.ok(stress.text[1].includes('40,960 warmup attempts and 409,600 timed attempts'))
       assert.ok(stress.text[2].includes(display(peak.recovery) + ' failures in 40,960 attempts'))
+      assert.ok(stress.text[3].includes('alpha.19 completed all 1,908,736 requests'))
+      assert.ok(stress.text[3].includes('Alpha.18 returned 8,930 HTTP 502 responses'))
+      assert.ok(document.includes('href="https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md"'))
       const { together, staged, later } = checked.stress.opening
       assert.ok(stress.after.includes(display(together) + ' failures in 4,096 first requests'))
       assert.ok(stress.after.includes('groups of 32 produced ' + display(staged) + ' failures'))
@@ -742,6 +745,13 @@ try {
       const recent = downloads.comparison.rows[0]
       assert.equal(downloads.title, 'npm downloads through ' + recent[0].split('-')[1])
       assert.ok(downloads.text[0].includes(recent[0]))
+      const registry = json(join(site, 'lib/npm-alpha-19.json'))
+      assert.equal(registry.framework.version, '0.2.0-alpha.19')
+      assert.equal(registry.generator.version, registry.framework.version)
+      assert.equal(registry.framework.integrity, json(join(site, 'package-lock.json')).packages['node_modules/vessel-react'].integrity)
+      assert.deepEqual(recent, [sdk.version, display(registry.framework.size), display(registry.generator.size)])
+      assert.ok(downloads.text[0].includes('83,524 bytes larger'))
+      assert.ok(downloads.text[0].includes('2,398 bytes smaller'))
       assert.deepEqual(downloads.comparison.rows.find(row => row[0] === '0.2.0-alpha.18'),
         ['0.2.0-alpha.18', '837,453', '80,292'])
       for (const [edition, summary] of [['17', checked.previousSummary], ['18', checked.current]]) {

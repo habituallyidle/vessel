@@ -303,7 +303,7 @@ const pages: Record<string,Section[]> = {
       ]
     }, after:"Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic." },
     { id:"mixed-pages", title:"Serve public pages alongside live routes", text:[
-      "Preview feature in source builds after `0.2.0-alpha.18`. On alpha.18, prerendering applies to [static export](#prerender).",
+      "From `0.2.0-alpha.19`, you can serve a public article from the build and render a signed-in reader’s account on demand in the same app. Use [static export](#prerender) if every page can be public.",
       "In the regular server build, add `export const prerender = true` to a public page. Use a literal boolean. For `app/posts/[slug]/page.tsx`, also export `generateStaticParams()` and return a list such as `[{ slug: \"hello\" }]`. Without the opt-in, the page stays dynamic even if it ships zero JavaScript.",
       "Run `npm run build` and `npm start`. Anonymous visitors to `/posts/hello` get the generated HTML or navigation JSON. Other slugs still run `load()`. Use `npx vessel explain /posts/hello` to see both sizes. Rebuild and restart to refresh the public copy.",
       "Treat the entire loader result as public, including fields absent from the HTML. Set `VESSEL_ORIGIN` for build-time requests. Keep actions, streams, timed caches and loaders that set response headers on live pages.",
@@ -311,7 +311,7 @@ const pages: Record<string,Section[]> = {
       "Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render."
     ] },
     { id:"resume", title:"Resume a public download", text:[
-      "In the source preview after `0.2.0-alpha.18`, put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. Both Blood and the direct Node adapter can serve a slice of the file.",
+      "Put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. From `0.2.0-alpha.19`, both Blood and the direct Node adapter can serve a slice of the file.",
       "Run `curl -sS -H 'Range: bytes=0-1023' http://localhost:3000/clip.mp4 -o clip.part -D -`. For a file larger than 1 KiB, expect `206 Partial Content` and a 1,024-byte body. To continue, send `Range: bytes=1024-` with the original ETag in `If-Range`. If the server returns 200, replace the earlier download with the complete response.",
       "Look for `Accept-Ranges: bytes`. The regular server supports one byte range per request on public files without a precompressed copy. Your CDN or static host may handle ranges separately."
     ] },

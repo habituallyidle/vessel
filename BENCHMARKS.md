@@ -4,7 +4,11 @@
 
 ## Compressed npm downloads
 
-The [alpha.18 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) contains 837,453 bytes. The download was 882,674 bytes for [alpha.17](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz), 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+The [alpha.19 SDK](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.19.tgz) contains 920,977 bytes, up from 837,453 for [alpha.18](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz). The [alpha.19 starter](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.19.tgz) contains 77,894 bytes, down from 80,292. We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+
+## Alpha.19 on fresh connections
+
+The [101-route catalog repeat](native/experiments/phase1/burst/RELEASE.md) counted every warmup and recovery request on macOS. Alpha.19 completed all 1,908,736 requests. Alpha.18 returned 8,930 HTTP 502 responses, all on new connections. Both completed every timed request after warmup. At 32 clients, the median of 20 timed blocks rose from 28,613 to 36,179 successful requests per second. The server and clients shared one Apple M4 Pro over loopback HTTP/1.1. [Replay the evidence](native/experiments/phase1/burst/README.md#replay).
 
 ## Alpha.18 on the homepage
 

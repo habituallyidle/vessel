@@ -1,3 +1,5 @@
+import alpha19 from "./npm-alpha-19.json" with { type: "json" }
+
 // Newest first. Published times are the vessel-react registry timestamps in UTC.
 type Release = {
   version: string
@@ -8,6 +10,17 @@ type Release = {
 }
 
 export const releases: Release[] = [
+  {
+    version: alpha19.framework.version,
+    published: alpha19.framework.published,
+    title: "Serve public pages directly from Blood",
+    notes: [
+      "Add `export const prerender = true` to a public page. Blood can serve its HTML and navigation data straight from the build. Requests with cookies or authorization still run your app in Node.js.",
+      "Blood now queues new connections when the React renderer is busy. On supported Node.js versions, Blood also restarts a crashed renderer. Vessel never replays a form submission that may have reached the app.",
+      "Visitors can resume a download or seek through a video in `public/` with a byte range request.",
+    ],
+    guide: { label: "Serve public pages alongside live routes", href: "/deployment#mixed-pages" },
+  },
   {
     version: "0.2.0-alpha.18",
     published: "2026-12-26T02:05:28.021Z",

@@ -112,7 +112,7 @@ Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS 
 
 ## Serve public pages alongside live routes
 
-Preview feature in source builds after `0.2.0-alpha.18`. On alpha.18, prerendering applies to [static export](https://vesseljs.com/deployment#prerender).
+From `0.2.0-alpha.19`, you can serve a public article from the build and render a signed-in reader’s account on demand in the same app. Use [static export](https://vesseljs.com/deployment#prerender) if every page can be public.
 
 In the regular server build, add `export const prerender = true` to a public page. Use a literal boolean. For `app/posts/[slug]/page.tsx`, also export `generateStaticParams()` and return a list such as `[{ slug: "hello" }]`. Without the opt-in, the page stays dynamic even if it ships zero JavaScript.
 
@@ -126,7 +126,7 @@ Vessel ignores transport metadata that it already hides from loaders. A proxy ca
 
 ## Resume a public download
 
-In the source preview after `0.2.0-alpha.18`, put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. Both Blood and the direct Node adapter can serve a slice of the file.
+Put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. From `0.2.0-alpha.19`, both Blood and the direct Node adapter can serve a slice of the file.
 
 Run `curl -sS -H 'Range: bytes=0-1023' http://localhost:3000/clip.mp4 -o clip.part -D -`. For a file larger than 1 KiB, expect `206 Partial Content` and a 1,024-byte body. To continue, send `Range: bytes=1024-` with the original ETag in `If-Range`. If the server returns 200, replace the earlier download with the complete response.
 
