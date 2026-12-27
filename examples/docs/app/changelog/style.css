@@ -88,9 +88,13 @@
   border-radius: 4px;
 }
 .release-body > a {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   margin-top: 14px;
   font: var(--doc-action);
+}
+.release-body > a + a {
+  margin-top: 8px;
 }
 @media (max-width: 760px) {
   .changelog {

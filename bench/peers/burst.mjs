@@ -11,8 +11,9 @@ import { gzipSync } from 'node:zlib'
 import { checkHost } from './clock.mjs'
 
 const headers=process.argv[2]==='--headers'
-const [lab,output,...archives] = process.argv.slice(headers?3:2).map(arg=>resolve(arg))
-assert(lab && output && archives.length===3,'Use burst.mjs [--headers] lab new-output alpha18.tgz before.tgz after.tgz')
+const release=process.argv[2]==='--release'
+const [lab,output,...archives] = process.argv.slice(headers||release?3:2).map(arg=>resolve(arg))
+assert(lab && output && archives.length===3,'Use burst.mjs [--headers|--release] lab new-output alpha18.tgz before.tgz after.tgz')
 assert.equal(process.version,'v22.18.0')
 assert.equal(process.platform+'-'+process.arch,'darwin-arm64')
 const hash = bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -24,10 +25,15 @@ const plans = {
   'stress-18':'5fd7cdef86813a5e32c3c910fd16b4b6d2ddacafae6d579da6a9b3de312e11ac'
 }
 const reference='sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
-const pins = headers ? {
+const preview='sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+const pins = release ? {
+  reference,
+  preview,
+  release:'sha512-1k5oGtjlI20YuHopOP493tVb7TR0cWrYHEeYeySLiQ1iOf3MHpVm8NcM07zhYxviMK13TY0YYS6CmkW6Q2QaUQ=='
+} : headers ? {
   reference,
   ranges:'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA==',
-  live:'sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+  live:preview
 } : {
   reference,
   api:'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',

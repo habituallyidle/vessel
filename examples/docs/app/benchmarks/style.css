@@ -267,6 +267,7 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
     .workload table td::before {
       display: block;
       content: attr(data-label) / "";
+      white-space: pre;
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 2px;

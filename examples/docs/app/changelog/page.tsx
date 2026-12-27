@@ -31,7 +31,7 @@ export default function Changelog({ data }: PageProps<typeof load>) {
       <Metadata {...changelog} />
       <main className="changelog">
         <h1>{changelog.title}</h1>
-        {data.releases.map(({ version, published, date, title, notes, guide }, index) => (
+        {data.releases.map(({ version, published, date, title, notes, guide, benchmark }, index) => (
           <article key={version} id={"v" + version} aria-labelledby={"title-" + version}>
             <div className="release-info">
               <a href={"https://www.npmjs.com/package/vessel-react/v/" + version} aria-label={"Vessel v" + version + " on npm"}>
@@ -53,6 +53,7 @@ export default function Changelog({ data }: PageProps<typeof load>) {
                 </p>
               ))}
               {guide && <Link href={guide.href}>{guide.label}</Link>}
+              {benchmark && <Link href={benchmark.href}>{benchmark.label}</Link>}
             </div>
           </article>
         ))}

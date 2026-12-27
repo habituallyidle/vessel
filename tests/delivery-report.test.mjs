@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { load, median, report, validate, validateBuilds, validateSoak } from '../native/experiments/phase1/report.mjs'
@@ -7,6 +8,7 @@ import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
 import { checkClock, checkHost } from '../bench/peers/clock.mjs'
 import { peerReport, validatePeers } from '../native/experiments/phase1/peers.mjs'
 import { burstReport, validateBurst } from '../native/experiments/phase1/burst.mjs'
+import { connectionSection } from '../examples/docs/lib/stress.server.ts'
 
 test('all connection attempts count, including warmups, recovery and reused sockets',()=>{
   const data=load('burst/attempts')
@@ -58,6 +60,56 @@ test('the updated renderer serves the full burst schedule with the same packaged
     d=>{d.changed.push('bin/vessel-darwin-arm64')},
     d=>{d.waves.find(b=>b.id==='live').batches.pop()},
     d=>{d.blocks.find(b=>b.id==='live').warm.valid--}
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateBurst(run),assert.AssertionError)
+  }
+})
+
+test('the alpha.19 listener comparison includes failed connections and every warmup',()=>{
+  const data=load('burst/release')
+  const file=new URL('../native/experiments/phase1/burst/RELEASE.md',import.meta.url)
+  const driver=readFileSync(new URL('../bench/peers/burst.mjs',import.meta.url))
+  assert.equal(data.script,createHash('sha256').update(driver).digest('hex'))
+  assert.equal(burstReport(data),readFileSync(file,'utf8'))
+  assert.equal(data.pins.preview,load('burst/live').pins.live)
+  const published=JSON.parse(readFileSync(new URL('../examples/docs/lib/npm-alpha-19.json',import.meta.url)))
+  assert.equal(published.framework.version,'0.2.0-alpha.19')
+  assert.equal(data.pins.release,published.framework.integrity)
+  assert.notEqual(data.pins.preview,data.pins.release)
+  assert.notEqual(data.builds.preview.listener,data.builds.release.listener)
+  const result=validateBurst(data)
+  assert.deepEqual([result.reference.open256.failed,result.reference.open256.total],[1964,4096])
+  assert.deepEqual([result.reference.open256.affected,result.release.open256.affected],[16,0])
+  assert.equal(result.reference.warm256.failed,6966)
+  const rows=[32,64,128,256].map(clients=>{
+    const blocks=['reference','release'].map(id=>data.blocks.filter(b=>b.id===id && b.clients===clients && !b.recovery))
+    const rates=blocks.map(group=>group.map(b=>1000*b.timed.valid/b.ms))
+    const throughput=rates.map(median)
+    const p95=blocks.map(group=>median(group.map(b=>b.complete.p95)))
+    assert.deepEqual(blocks[0].map(b=>b.round),blocks[1].map(b=>b.round))
+    assert.equal(rates[1].filter((rate,i)=>rate>rates[0][i]).length,20)
+    if (clients===32) {
+      assert.deepEqual(throughput.map(Math.round),[28613,36179])
+      assert.deepEqual(p95.map(n=>n.toFixed(3)),['1.957','1.542'])
+      assert.equal(Math.round(100*(throughput[1]/throughput[0]-1)),26)
+      assert.equal(Math.round(100*(1-p95[1]/p95[0])),21)
+    }
+    return [String(clients),...throughput.map(n=>Math.round(n).toLocaleString('en-US')),...p95.map(n=>n.toFixed(3)+' ms')]
+  })
+  assert.deepEqual(connectionSection.comparison.rows,rows)
+  for (const [id,counts] of Object.entries(result)) {
+    const groups=Object.values(counts)
+    assert.equal(groups.reduce((n,b)=>n+b.total,0),1908736)
+    assert.equal(groups.reduce((n,b)=>n+b.failed,0),id==='reference'?8930:0)
+  }
+  for(const change of [
+    d=>{d.pins.release=d.pins.preview},
+    d=>{d.builds.release.listener=d.builds.preview.listener},
+    d=>{d.waves.find(w=>w.id==='release').batches.pop()},
+    d=>{d.blocks.find(b=>b.id==='release' && b.clients===256).warm.valid--},
+    d=>{d.blocks.pop()}
   ]) {
     const run=structuredClone(data)
     change(run)

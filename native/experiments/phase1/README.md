@@ -2,9 +2,13 @@
 
 The production CLI lets Blood serve files, known redirects and [explicitly public pages](../../../examples/docs/public/deployment.md#serve-public-pages-alongside-live-routes). Blood also supervises one Node renderer when `process.execve` is available. React, TypeScript, loaders and npm dependencies keep working in the regular app. See [ownership and fallback behavior](../../README.md#production-ownership).
 
-## Current preview
+## Alpha.19 connection test
 
-The regular production app still runs React in Node. Blood can finish public reads without sending a request to Node. [Side A](../../../examples/delivery/README.md) shows both paths in one app. This checkout contains a private preview of the SDK. The following measurements use its `8b44cb7` build alongside the released alpha.18 package.
+The [alpha.19 SDK](burst/RELEASE.md) served all 1,908,736 live catalog requests on macOS. Alpha.18 returned 8,930 HTTP 502 responses on the same schedules. These totals include first connections and warmups. [Replay the result](burst/README.md#replay).
+
+## Earlier preview
+
+The regular production app still runs React in Node. Blood can finish public reads without sending a request to Node. [Side A](../../../examples/delivery/README.md) shows both paths in one app. The following measurements compare the `8b44cb7` preview with the released alpha.18 package. They predate the final listener change.
 
 | What happens | Result | Evidence |
 | --- | --- | --- |

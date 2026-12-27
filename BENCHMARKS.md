@@ -4,7 +4,13 @@
 
 ## Compressed npm downloads
 
-The [alpha.18 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) contains 837,453 bytes. The download was 882,674 bytes for [alpha.17](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz), 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+The [alpha.21 SDK](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.21.tgz) contains 921,354 bytes, up from 920,996 for [alpha.20](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.20.tgz). The [alpha.21 starter](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.21.tgz) contains 77,891 bytes, down from 77,899. We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+
+## Alpha.19 on fresh connections
+
+We sent **1,908,736 requests per version** to a live React page in a [101-route catalog](native/experiments/phase1/burst/RELEASE.md). Alpha.18 returned **8,930 HTTP 502 responses** on new connections. Alpha.19 returned **zero**. When 256 clients connected at once, alpha.18 failed 1,964 of 4,096 first requests. The other 6,966 errors came during warmup at 256 clients. Both versions completed every timed request after warmup.
+
+At 32 clients, median throughput rose **26%**, from 28,613 to 36,179 successful requests per second. Median p95 fell **21%**, from 1.957 ms to 1.542 ms. Alpha.19 led on throughput in all 20 paired rounds at each of 32, 64, 128 and 256 clients. The server and clients shared one Apple M4 Pro running macOS over loopback HTTP/1.1 without TLS. [Compare the four client counts](https://vesseljs.com/benchmarks#connections-19) · [Replay the evidence](native/experiments/phase1/burst/README.md#replay).
 
 ## Alpha.18 on the homepage
 

@@ -568,6 +568,8 @@ We opened fresh connections at each client count. Each row covers 40,960 warmup 
 
 After each 256-client test we opened 32 fresh connections to check recovery. We counted 0 failures in 40,960 attempts. The load generator and server shared one Apple M4 Pro. The [homepage comparison](https://vesseljs.com/benchmarks#latest-results) used 32 clients in a Linux virtual machine.
 
+In a [separate repeat with alpha.19](https://vesseljs.com/benchmarks#connections-19), alpha.19 completed all 1,908,736 requests. Alpha.18 returned 8,930 HTTP 502 responses. Both completed every timed request after warmup. The table below shows the original alpha.18 study.
+
 [Download results for all 10 configurations (JSON)](https://vesseljs.com/benchmarks-stress-18.json)
 
 | Clients | Warmup failures | Timed failures | p95 (ms) |
@@ -857,14 +859,38 @@ The other frameworks ran separately for 6 rounds. That comparison has no matched
 
 Package sizes and changes between versions
 
-### npm downloads through alpha.18
+### Alpha.19 · From 8,930 errors to zero
 
-The `vessel-react` archive for 0.2.0-alpha.18 is 74,938 bytes smaller than alpha.15 (8.2%). These are the compressed files on npm, before installing dependencies.
+We sent 1,908,736 requests per version to a live React page in a 101-route catalog. Alpha.18 returned 8,930 HTTP 502 responses on new connections. Alpha.19 completed every request. The clients never retried a request.
 
-The generator creates the app. These downloads exclude dependencies. Browser JavaScript is measured separately.
+When 256 clients connected at once, alpha.18 failed 1,964 of 4,096 first requests (48%). All 16 launches had errors on alpha.18 and none did on alpha.19. The other 6,966 errors came during warmup at 256 clients. Both versions completed every timed request after warmup.
+
+Blood now waits for space in the renderer’s connection queue before returning a 502. The speed figures below compare the full releases. They do not isolate the effect of this fix.
+
+With 32 clients, throughput rose 26% and p95 response time fell 21%. Alpha.19 served more requests per second in all 80 paired comparisons across the four client counts.
+
+Each row shows the median throughput and median p95 across 20 timed rounds. The clients and server shared one Apple M4 Pro running macOS over HTTP/1.1 loopback without TLS. React rendered a fresh page for every successful request.
+
+| Clients | Alpha.18 req/s | Alpha.19 req/s | Alpha.18 p95 | Alpha.19 p95 |
+| --- | --- | --- | --- | --- |
+| 32 | 28,613 | 36,179 | 1.957 ms | 1.542 ms |
+| 64 | 29,436 | 36,621 | 3.557 ms | 2.953 ms |
+| 128 | 28,580 | 34,255 | 6.503 ms | 5.878 ms |
+| 256 | 27,173 | 33,716 | 13.558 ms | 10.148 ms |
+
+[All attempts by phase](https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/RELEASE.md) · [Replay the measurements](https://github.com/handotdev/vessel/blob/main/native/experiments/phase1/burst/README.md#replay)
+
+### npm downloads through alpha.21
+
+Compared with 0.2.0-alpha.20, the `vessel-react` archive for 0.2.0-alpha.21 is 358 bytes larger. The `create-vessel-app` generator is 8 bytes smaller.
+
+These are compressed npm downloads before installing dependencies. Browser JavaScript is measured separately.
 
 | Release | SDK (bytes) | Generator (bytes) |
 | --- | --- | --- |
+| 0.2.0-alpha.21 | 921,354 | 77,891 |
+| 0.2.0-alpha.20 | 920,996 | 77,899 |
+| 0.2.0-alpha.19 | 920,977 | 77,894 |
 | 0.2.0-alpha.18 | 837,453 | 80,292 |
 | 0.2.0-alpha.17 | 882,674 | 80,089 |
 | 0.2.0-alpha.16 | 912,554 | 80,085 |
