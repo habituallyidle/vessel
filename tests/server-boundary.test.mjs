@@ -62,7 +62,7 @@ for (const dev of [false, true]) {
   })
 
   test(mode + ' bundles a package whose index reaches its own server.js', async t => {
-    const { put, compile } = project(t, dev)
+    const { dir, put, compile } = project(t, dev)
     const pkg = 'node_modules/@demo/icons/'
     put(pkg+'package.json', JSON.stringify({name:'@demo/icons',type:'module',exports:{'.':'./index.js','./rack':'./server.js'}}))
     put(pkg+'index.js', `export { default as House } from './house.js'; export { default as Server } from './server.js'`)
@@ -80,6 +80,16 @@ for (const dev of [false, true]) {
     put(pkg+'index.js', `export { default as House } from './house.server.js'`)
     put(pkg+'house.server.js', `export default 'house'`)
     put('app/page.tsx', page(`import { House as Icon } from '@demo/icons'`))
+    await assert.rejects(compile(), /belongs on the server/)
+    put(pkg+'server.json', '"private"')
+    put(pkg+'index.js', `export { default as House } from './server.json'`)
+    await assert.rejects(compile(), /belongs on the server/)
+    put(pkg+'.server/server.js', `export default 'private'`)
+    put(pkg+'index.js', `export { default as House } from './.server/server.js'`)
+    await assert.rejects(compile(), /belongs on the server/)
+    put('lib/server.js', `export default 'private'`)
+    symlinkSync('server.js', join(dir, 'lib/linked.js'))
+    put('app/page.tsx', page(`import Icon from '../lib/linked.js'`))
     await assert.rejects(compile(), /belongs on the server/)
   })
 

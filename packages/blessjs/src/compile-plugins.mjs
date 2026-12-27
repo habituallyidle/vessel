@@ -175,9 +175,9 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       // and imports reached through a shared module outside the app directory.
       const file = relative(root, path)
       // Inside a package, server.js is an ordinary name: an icon set has one for
-      // its server icon. App imports of such a file are refused in onResolve.
-      const packageModule = !application(path) && /[\\/]server\.[cm]?js$/i.test(path)
-      if (serverOnly(file) && !packageModule) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
+      // its server icon. Judge the rest of its path as usual.
+      const name = application(path) ? file : file.replace(/[\\/]server(?=\.[cm]?js$)/i, '/index')
+      if (serverOnly(name)) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
       if (!application(path) || !codeFile.test(path)) return
       const planned = prepared?.pages.get(file)
       const original = planned?.contents ?? prepared?.deferred.get(file) ?? readFileSync(path, 'utf8')
