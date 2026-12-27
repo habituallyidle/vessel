@@ -3,8 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>The fastest React framework</strong><br>
-  in our <a href="#performance">100-page catalog benchmark</a>
+  <strong>The fastest React framework</strong>
 </p>
 
 <p align="center">
