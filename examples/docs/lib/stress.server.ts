@@ -50,6 +50,7 @@ export const connectionSection = {
   comparison: {
     label: "Live React responses after warmup on macOS",
     headings: ["Clients", "Alpha.18 req/s", "Alpha.19 req/s", "Alpha.18 p95", "Alpha.19 p95"],
+    short: ["Alpha.18\nreq/s", "Alpha.19\nreq/s", "Alpha.18\np95", "Alpha.19\np95"],
     rows: [
       ["32", "28,613", "36,179", "1.957 ms", "1.542 ms"],
       ["64", "29,436", "36,621", "3.557 ms", "2.953 ms"],

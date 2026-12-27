@@ -53,7 +53,7 @@ export default function Changelog({ data }: PageProps<typeof load>) {
                 </p>
               ))}
               {guide && <Link href={guide.href}>{guide.label}</Link>}
-              {benchmark && <a href={benchmark.href}>{benchmark.label}</a>}
+              {benchmark && <Link href={benchmark.href}>{benchmark.label}</Link>}
             </div>
           </article>
         ))}
