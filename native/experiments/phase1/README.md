@@ -4,7 +4,7 @@ The production CLI lets Blood serve files, known redirects and [explicitly publi
 
 ## Alpha.19 connection test
 
-The [release candidate](burst/RELEASE.md) served all 1,908,736 live catalog requests on macOS. Alpha.18 returned 8,930 HTTP 502 responses on the same schedules. These totals include first connections and warmups. [Replay the result](burst/README.md#replay).
+The [alpha.19 SDK](burst/RELEASE.md) served all 1,908,736 live catalog requests on macOS. Alpha.18 returned 8,930 HTTP 502 responses on the same schedules. These totals include first connections and warmups. [Replay the result](burst/README.md#replay).
 
 ## Earlier preview
 

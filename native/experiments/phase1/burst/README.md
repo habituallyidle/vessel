@@ -1,10 +1,12 @@
 # When 256 clients arrive together
 
-## Alpha.19 release candidate
+## Alpha.19 release
 
-We repeated both schedules with the [exact packages](release.json.gz) under test on one Apple M4 Pro running macOS. The [alpha.19 candidate](RELEASE.md) completed all **1,908,736** requests. Alpha.18 returned 1,964 HTTP 502 responses in the first simultaneous waves and 6,966 during warmup. Both completed every timed request. We counted every client attempt, with no retries.
+We repeated both schedules on one Apple M4 Pro running macOS. The [alpha.19 SDK](RELEASE.md) completed all **1,908,736** requests. Alpha.18 returned 1,964 HTTP 502 responses in the first simultaneous waves and 6,966 during warmup. Both completed every timed request. We counted every client attempt, with no retries.
 
-At 32 clients, the median throughput of 20 timed blocks rose from 28,613 to 36,179 successful requests per second. The candidate led in all 20 rounds. Median p95 fell from 1.957 to 1.542 ms. These local measurements cover one live catalog page. They include neither TLS nor a public network.
+At 32 clients, the median throughput of 20 timed blocks rose from 28,613 to 36,179 successful requests per second. Alpha.19 led in all 20 rounds. Median p95 fell from 1.957 to 1.542 ms. The server and clients shared one Mac over HTTP/1.1 loopback without TLS.
+
+We downloaded [vessel-react 0.2.0-alpha.19](https://www.npmjs.com/package/vessel-react/v/0.2.0-alpha.19) from npm after publication. It matched the tested archive byte for byte. The [recorded measurements](release.json.gz) and [npm metadata](../../../../examples/docs/lib/npm-alpha-19.json) include the same SHA-512 digest.
 
 The middle column in the [full table](RELEASE.md) is the preview before the renderer reconnect fix. It also passed every request. The [renderer crash test](../../../../tests/native-supervisor.mjs) exercises the failure that required that fix.
 
