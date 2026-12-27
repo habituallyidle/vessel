@@ -17,9 +17,8 @@ const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
 let positions = savedPositions()
 let index, indexURL, active, serial = 0, pageKey = 0
-let current = history.state?.__blessID ?? Date.now() + Math.random()
+let current = history.state?.__blessID ?? Math.random()
 let activePath = location.pathname
-let next = Math.max(Date.now(), current)
 // A static host only has HTML. Let the browser follow links and restore
 // scroll positions without first asking that host for a JSON snapshot.
 if (!initial.static) {
@@ -196,11 +195,11 @@ function enter(url, mode) {
   remember()
   activePath = url.pathname
   if (mode === 'pop') {
-    current = history.state?.__blessID ?? ++next
+    current = history.state?.__blessID ?? Math.random()
     if (location.href !== url.href) history.replaceState({ ...history.state, __blessID: current }, '', url)
     return positions.get(current) ?? [0,0]
   }
-  current = ++next
+  current = Math.random()
   history.pushState({ __blessID: current }, '', url)
   return [0,0]
 }
@@ -329,7 +328,7 @@ if (!initial.static) window.addEventListener('popstate', event => {
     document.getElementById('bless').removeAttribute('aria-busy')
     if (id == null) {
       remember()
-      current = ++next
+      current = Math.random()
       history.replaceState({ ...history.state, __blessID: current }, '')
     }
     return
