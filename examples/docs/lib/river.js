@@ -1,4 +1,5 @@
 import { landscape } from "./afterglow"
+import { vermilion } from "./vermilion"
 import { benchmark, field, initialTime, size } from "./field"
 export { initialTime }
 
@@ -300,10 +301,10 @@ export function drawSymbol(g, name, ms, x, y, progress = 0) {
 
 export function illustration(canvas, kind, light) {
   const g = canvas.getContext("2d")
-  if (kind === "hero") return hero(canvas, g, light, size)
+  if (kind === "hero") return hero(canvas, g, light, size, vermilion)
   if (kind === "sunset") {
     size(canvas, g, canvas.clientWidth, canvas.clientHeight)
-    return landscape(g, canvas.width, canvas.height)
+    return landscape(g, canvas.width, canvas.height, false, light ? vermilion() : null)
   }
   if (kind === "benchmark") return benchmark(canvas, g)
   const [w, h] =
@@ -335,44 +336,41 @@ export function illustration(canvas, kind, light) {
 
 // Paint once while parsing the homepage, before React and the animation bundle arrive.
 // Pass every dependency explicitly so the inline script needs no module scope.
-function paintHero(draw, fit, time) {
+function paintHero(draw, fit, time, daylight) {
   const canvas = document.currentScript.parentElement.querySelector("canvas.hero")
   const ctx = canvas.getContext("2d")
   if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return
-  draw(canvas, ctx, document.documentElement.classList.contains("light"), fit)(time)
+  draw(canvas, ctx, document.documentElement.classList.contains("light"), fit, daylight)(time)
 }
 
 // Hydrate the original script text even when the client bundle is minified.
 export const heroScript = typeof document === "undefined"
-  ? `(${paintHero})(${hero}, ${size}, ${initialTime})`
+  ? `(${paintHero})(${hero}, ${size}, ${initialTime}, ${vermilion})`
   : document.getElementById("hero-frame")?.textContent ?? ""
 
-function hero(c, ctx, light, fit) {
+function hero(c, ctx, light, fit, daylight) {
   const { sin, cos, PI } = Math
-  // Terraces pick up warm horizon light, then deepen toward the viewer.
-  function dawn(t) {
-    const u = Math.min(1, t)
-    return (
-      "rgb(" + Math.round(255 - 122 * u) + "," + Math.round(122 - 101 * u) + "," + Math.round(91 - 25 * u) + ")"
-    )
-  }
-  const terrain = document.createElement("canvas"),
-    ground = terrain.getContext("2d")
+  const dawn = light ? daylight() : null
   const width = c.clientWidth,
     height = c.clientHeight
   const mobile = width <= 700
-  const scale = mobile ? Math.max(0.54, width / 810) : Math.min(1, Math.max(0.78, width / 1310))
+  const scale = mobile ? Math.max(light ? 0.55 : 0.54, width / 810) : Math.min(1, Math.max(0.78, width / 1310))
   const left = width / 2 - (mobile ? 1027 : width < 1180 ? 665 : 720) * scale
-  const top = mobile ? c.parentElement.offsetHeight - 169 - 431 * scale : 0
+  const top = mobile ? c.parentElement.offsetHeight - (light ? 157 : 169) - 431 * scale : 0
   const scene = Math.ceil((width - left) / scale)
-  const dark = light ? "#fff8f5" : "#0f0c0e"
+  const dark = "#0f0c0e"
   fit(c, ctx, width, height)
   ctx.translate(left, top)
   ctx.scale(scale, scale)
-  const d = Math.min(devicePixelRatio, 3)
-  terrain.width = Math.ceil(scene * scale * d)
-  terrain.height = Math.ceil(900 * scale * d)
-  ground.setTransform(terrain.width / scene, 0, 0, terrain.height / 900, 0, 0)
+  // Only the additive night glow needs a separate terrain layer. Draw the
+  // fine daylight contours directly so they stay sharp at phone sizes.
+  const ground = light ? ctx : document.createElement("canvas").getContext("2d")
+  if (!light) {
+    const d = Math.min(devicePixelRatio, 3)
+    ground.canvas.width = Math.ceil(scene * scale * d)
+    ground.canvas.height = Math.ceil(900 * scale * d)
+    ground.setTransform(ground.canvas.width / scene, 0, 0, ground.canvas.height / 900, 0, 0)
+  }
   const clamp = (x) => Math.min(1, Math.max(0, x)),
     mix = (a, b, t) => a + (b - a) * t
   function ease(a, b, x) {
@@ -395,20 +393,19 @@ function hero(c, ctx, light, fit) {
       z: (r() - 0.5) * r() ** 3 * 105,
     })),
   }))
+  for (const line of threads) {
+    const style = dawn?.thread(line.j)
+    line.ink = style?.ink ?? line.ink
+    line.alpha *= style?.opacity ?? 0.38
+  }
   function glow(x, y, w, h, from, to, alpha) {
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(w, h)
     let g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-    if (light) {
-      g.addColorStop(0, w < 45 ? "#fff5b4" : "#ffbb6d")
-      g.addColorStop(0.25, "#ff836587")
-      g.addColorStop(1, "#ff8b7000")
-    } else {
-      g.addColorStop(0, from)
-      g.addColorStop(0.38, to)
-      g.addColorStop(1, "#75001b00")
-    }
+    g.addColorStop(0, from)
+    g.addColorStop(0.38, to)
+    g.addColorStop(1, "#75001b00")
     ctx.globalAlpha = alpha
     ctx.fillStyle = g
     ctx.fillRect(-1, -1, 2, 2)
@@ -497,8 +494,8 @@ function hero(c, ctx, light, fit) {
           p.y = y
           if (x > scene + 16 || x < 436) break
         }
-        g.globalAlpha = light ? 0.92 : 0.73
-        g.fillStyle = light ? dawn(f) : ink
+        g.globalAlpha = light ? 1 : 0.73
+        g.fillStyle = light ? dawn.bank(f, side) : ink
         g.lineTo(x, 790)
         g.lineTo(x0, 790)
         g.fill()
@@ -513,22 +510,22 @@ function hero(c, ctx, light, fit) {
           prev = p.y
           if (p.x > scene + 16 || p.x < 436) break
         }
-        g.strokeStyle = light ? "#ffdfba" : "#ff434d"
-        g.lineWidth = 0.72
-        g.globalAlpha = 0.66 + 0.11 * sin(front * 2)
+        g.strokeStyle = light ? "#a5182b" : "#ff434d"
+        g.lineWidth = light ? (mobile ? 1.14 : 0.84) : 0.72
+        g.globalAlpha = light ? 0.35 + 0.28 * f : 0.66 + 0.11 * sin(front * 2)
         g.stroke()
         for (let p of pts) {
           if (p.x == null || p.x > scene + 16 || p.x < 436) break
           if (p.strut) {
-            g.fillStyle = "#ff2549"
-            g.globalAlpha = 0.38
+            g.fillStyle = light ? "#aa2237" : "#ff2549"
+            g.globalAlpha = light ? 0.14 : 0.38
             g.fillRect(p.x, p.y, 0.65, 13)
           }
           if (p.light) {
             const shimmer = 0.5 + 0.5 * cos(2 * front + p.delay + 7 * p.light)
-            g.fillStyle = light ? "#ffebc5" : "#ffc49f"
-            g.globalAlpha = 0.14 + 0.74 * shimmer ** 3
-            g.fillRect(p.x, p.y, side * p.size, 1 + 2 * p.light)
+            g.fillStyle = light ? "#c11424" : "#ffc49f"
+            g.globalAlpha = light ? 0.075 + 0.48 * shimmer ** 3 : 0.14 + 0.74 * shimmer ** 3
+            g.fillRect(p.x, p.y, side * p.size, light ? 0.65 + p.light : 1 + 2 * p.light)
           }
         }
       }
@@ -538,13 +535,13 @@ function hero(c, ctx, light, fit) {
     for (let p of bed) g.lineTo(p[0], p[1])
     for (let i = bed.length - 1; i >= 0; i--) g.lineTo(bed[i][2], bed[i][1])
     g.closePath()
-    const water = g.createLinearGradient(0, 431, 0, 778)
+    const water = g.createLinearGradient(0, 431, 0, light ? 715 : 778)
     for (let [a, c] of light
       ? [
-          [0, "#ffdb68"],
-          [0.11, "#ff6441"],
-          [0.46, "#e32540"],
-          [1, "#9b0647"],
+          [0, "#f98351"],
+          [0.14, "#e62439"],
+          [0.42, "#b8002c"],
+          [1, "#740127"],
         ]
       : [
           [0, "#ffb576"],
@@ -557,14 +554,14 @@ function hero(c, ctx, light, fit) {
     g.fillStyle = water
     g.globalAlpha = 1
     g.fill()
-    g.strokeStyle = "#ff7276"
-    g.globalAlpha = 0.69
-    g.lineWidth = 0.8
+    g.strokeStyle = light ? "#fff6e7" : "#ff7276"
+    g.globalAlpha = light ? 1 : 0.69
+    g.lineWidth = light ? 2.6 : 0.8
     g.stroke()
     g.globalAlpha = 1
-    edges(g)
+    if (!light) edges(g)
   }
-  const stars = Array.from({ length: 930 }, () => ({
+  const stars = Array.from({ length: light ? 0 : 930 }, () => ({
     x: 520 + 930 * r(),
     y: 443 * r(),
     radius: 0.22 + 0.96 * r() ** 3,
@@ -578,30 +575,28 @@ function hero(c, ctx, light, fit) {
   }
   function sunrise(g, phase) {
     g.save()
+    if (light) {
+      g.fillStyle = dawn.paper
+      g.fillRect(0, 0, scene, 900)
+      g.translate(1027, 431)
+      dawn.sky(g, phase, 49)
+      g.restore()
+      return
+    }
     g.fillStyle = dark
     g.fillRect(0, 0, scene, 900)
     g.translate(1027, 432)
     g.transform(710, -111, 0, 468, 0, 0)
     const sky = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-    for (const [a, col] of light
-      ? [
-          [0, "#fffeed"],
-          [0.09, "#ffdf94"],
-          [0.22, "#ff9b67"],
-          [0.41, "#ff8176"],
-          [0.61, "#ffb6a4"],
-          [0.8, "#ffe0cf"],
-          [1, dark],
-        ]
-      : [
-          [0, "#ffe0a2"],
-          [0.065, "#ff9770"],
-          [0.16, "#fc4947"],
-          [0.32, "#d31731"],
-          [0.55, "#860523"],
-          [0.78, "#360d1c"],
-          [1, dark],
-        ])
+    for (const [a, col] of [
+      [0, "#ffe0a2"],
+      [0.065, "#ff9770"],
+      [0.16, "#fc4947"],
+      [0.32, "#d31731"],
+      [0.55, "#860523"],
+      [0.78, "#360d1c"],
+      [1, dark],
+    ])
       sky.addColorStop(a, col)
     g.fillStyle = sky
     g.fillRect(-1, -1, 2, 2)
@@ -610,13 +605,13 @@ function hero(c, ctx, light, fit) {
     g.translate(1450, 50)
     g.scale(640, 365)
     const haze = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-    haze.addColorStop(0, light ? "#ffc9b590" : "#a21030b5")
-    haze.addColorStop(0.54, light ? "#ffa28f33" : "#8e061f50")
+    haze.addColorStop(0, "#a21030b5")
+    haze.addColorStop(0.54, "#8e061f50")
     haze.addColorStop(1, "#75001b00")
     g.fillStyle = haze
     g.fillRect(-1, -1, 2, 2)
     g.restore()
-    g.fillStyle = light ? "#fffde5" : "#ffbe91"
+    g.fillStyle = "#ffbe91"
     for (const star of stars) {
       g.globalAlpha =
         star.alpha * (0.21 + 0.79 * ease(50, 150, star.y)) * (0.75 + 0.25 * sin(phase + star.offset))
@@ -659,7 +654,7 @@ function hero(c, ctx, light, fit) {
     ctx.clearRect(0, 0, c.width, c.height)
     ctx.restore()
     drawBanks(phase)
-    ctx.drawImage(terrain, 0, 0, scene, 900)
+    if (!light) ctx.drawImage(ground.canvas, 0, 0, scene, 900)
 
     // Sample the common spine once for every depth, then offset individual filaments.
     const spine = Array.from({ length: 169 }, (_, i) => channel(i / 168, phase))
@@ -682,11 +677,11 @@ function hero(c, ctx, light, fit) {
         if (!p) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       }
-      ctx.globalAlpha = alpha * (light ? 0.78 : 0.38)
+      ctx.strokeStyle = ink
+      ctx.globalAlpha = alpha
       ctx.lineWidth = w
-      ctx.strokeStyle = light ? (j > 0.5 ? "#b5043e" : j < -0.24 ? "#ffbb5c" : "#ff6247") : ink
       ctx.stroke()
-      ctx.fillStyle = ctx.strokeStyle = light ? "#fffab9" : "#ffbd90"
+      ctx.fillStyle = ctx.strokeStyle = light ? "#fff2d2" : "#ffbd90"
       for (const g of glints) {
         const t = (g.u + 10 + ((s - 2) / 6.4) * (g.v > 0.187 ? 2 : 1)) % 1
         const [x, y] = point(t, j)
@@ -697,13 +692,35 @@ function hero(c, ctx, light, fit) {
           const [xx, yy] = point(Math.min(t + g.l / 1100, 1), j)
           ctx.moveTo(x, y + off)
           ctx.lineTo(xx, yy + off)
-          ctx.lineWidth = g.s + 0.23
+          ctx.lineWidth = light ? g.s * 0.8 + 0.15 : g.s + 0.23
           ctx.stroke()
         } else {
           ctx.arc(x, y + off, g.s, 0, PI * 2)
           ctx.fill()
         }
       }
+    }
+    if (light) {
+      ctx.save()
+      ctx.globalAlpha = 1
+      ctx.translate(1027, 431)
+      dawn.reflection(ctx, phase)
+      ctx.restore()
+      ctx.fillStyle = dawn.texture
+      ctx.globalAlpha = 0.58
+      ctx.fillRect(0, 0, scene, 900)
+      ctx.globalAlpha = 1
+      const paper = dawn.paper
+      ctx.fillStyle = grad(ctx, 0, 0, 0, 900, [
+        [0.1, paper], [0.29, paper + "00"], [0.61, paper + "00"],
+        [0.73, paper + "46"], [0.82, paper + "ce"], [0.875, paper],
+      ])
+      ctx.fillRect(0, 0, scene, 900)
+      ctx.fillStyle = grad(ctx, 0, 0, 1440, 0, [
+        [0.453, paper], [0.487, paper + "ed"], [0.53, paper + "9d"], [0.59, paper + "2b"], [0.64, paper + "00"],
+      ])
+      ctx.fillRect(0, 0, scene, 900)
+      return
     }
     glow(1027, 431, 162, 20, "#ff8b38", "#ff4c16", 0.46 + 0.05 * cos(phase))
     glow(1027, 431, 49, 3, "#ffedab", "#ff7234", 0.89)
