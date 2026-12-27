@@ -1,15 +1,16 @@
 // Cache the terrain at the backing resolution. Only the river and dawn light change.
 const { sin, cos, PI } = Math
-export function landscape(g, width, height, sunrise = false) {
+export function landscape(g, width, height, sunrise = false, daylight = null) {
   const w = (480 * width) / height
   const sky = document.createElement("canvas").getContext("2d")
   sky.canvas.width = width
   sky.canvas.height = height
   sky.setTransform(width / w, 0, 0, height / 480, 0, 0)
   g.setTransform(width / w, 0, 0, height / 480, 0, 0)
-  const center = (t) => 86 * t * Math.sin(6.6 * t - 1.05)
-  const depth = (t) => 163 * t ** 1.65
-  const widthAt = (t) => 14 + 311 * t * t
+  const horizon = daylight ? 258 : 307
+  const center = daylight ? (t) => 58 * sin(t * PI) * sin(6.6 * t - 0.5) : (t) => 86 * t * sin(6.6 * t - 1.05)
+  const depth = (t) => (daylight ? 202 : 163) * t ** 1.65
+  const widthAt = daylight ? (t) => 3 + 213 * t * t : (t) => 14 + 311 * t * t
   function generator(seed) {
     return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   }
@@ -28,6 +29,69 @@ export function landscape(g, width, height, sunrise = false) {
     ctx.fill()
     ctx.restore()
   }
+  // The two slopes frame the setup controls. Draw the still banks and riverbed
+  // together so the animated filaments always meet the shoreline.
+  function paintDaylight() {
+    const edge = w / 2 + 16
+    const rand = generator(1238)
+    sky.save()
+    sky.fillStyle = daylight.paper
+    sky.fillRect(0, 0, w, 480)
+    sky.translate(w / 2, horizon)
+    daylight.sky(sky, 0, 56)
+    const bed = []
+    for (let j = 0; j <= 38; j++) {
+      const t = j / 38
+      const level = depth(t)
+      const half = widthAt(t) / 2
+      bed.push([center(t) - half, level, center(t) + half])
+      for (const side of [-1, 1]) {
+        const start = center(t) + side * (half + 1)
+        const line = new Path2D()
+        line.moveTo(start, level)
+        for (let dx = 14; dx <= edge + 170; dx += 14) {
+          const x = start + side * dx
+          const u = dx / Math.max(387, edge)
+          const wave = 28 * sin(6 * u + t * 4 + side) + 16 * cos(14 * u - t * 5) + 16 * side
+          const y = level - u ** 1.35 * (147 + 120 * t + wave)
+          line.lineTo(x, y)
+          line.lineTo(x + side * 14, y)
+          if (rand() > 0.88) {
+            sky.fillStyle = "#b7173328"
+            sky.fillRect(x, y - 5, 0.8, 5)
+          }
+          if (Math.abs(x) > edge) break
+        }
+        const face = new Path2D(line)
+        face.lineTo(edge * side, 240)
+        face.lineTo(start, 240)
+        face.closePath()
+        sky.fillStyle = daylight.bank(t * 0.85, side)
+        sky.fill(face)
+        sky.lineWidth = w < 800 ? 1 : 0.85
+        sky.strokeStyle = "rgba(165,24,43," + (0.33 + 0.24 * t) + ")"
+        sky.stroke(line)
+      }
+    }
+    sky.beginPath()
+    for (const p of bed) sky.lineTo(p[0], p[1])
+    for (let i = bed.length - 1; i >= 0; i--) sky.lineTo(bed[i][2], bed[i][1])
+    sky.closePath()
+    const water = sky.createLinearGradient(0, 0, 0, 202)
+    water.addColorStop(0, "#f98351")
+    water.addColorStop(0.24, "#e62439")
+    water.addColorStop(1, "#8b022c")
+    sky.fillStyle = water
+    sky.fill()
+    sky.strokeStyle = "#fff6e7"
+    sky.lineWidth = 2.6
+    sky.stroke()
+    sky.fillStyle = daylight.texture
+    sky.globalAlpha = 0.58
+    sky.fillRect(-edge, -horizon, 2 * edge, 480)
+    sky.restore()
+  }
+
   function paintSky(w) {
     const g = sky,
       rand = generator(1238),
@@ -126,18 +190,19 @@ export function landscape(g, width, height, sunrise = false) {
   const rand = generator(8071)
   const threads = Array.from({ length: 92 }, (_, i) => ({
     u: i / 91 - 0.5,
+    ink: daylight ? daylight.thread((2 * i) / 91 - 1).ink : "#ff3446",
     alpha: 0.16 + rand() * 0.36,
     speed: 0.085 + 0.065 * rand(),
     phase: rand(),
   }))
   function drawRiver(time, reach) {
     g.save()
-    g.translate(w / 2, 307)
-    g.globalCompositeOperation = "lighter"
+    g.translate(w / 2, horizon)
+    g.globalCompositeOperation = daylight ? "source-over" : "lighter"
     g.lineCap = "round"
     const x = (t, u) =>
       center(t) + widthAt(t) * (u + 0.035 * sin(11 * t - time * 1.35 + u * 5) * sin(t * PI) * cos(u * PI))
-    for (const { u, alpha, speed, phase } of threads) {
+    for (const { u, ink, alpha, speed, phase } of threads) {
       g.beginPath()
       for (let j = 0; j <= 96; j++) {
         const t = (reach * j) / 96
@@ -145,7 +210,7 @@ export function landscape(g, width, height, sunrise = false) {
       }
       g.lineWidth = 0.9
       g.globalAlpha = alpha
-      g.strokeStyle = "#ff3446"
+      g.strokeStyle = ink
       g.stroke()
       // Highlights travel from the horizon toward the setup block, with tails upstream.
       for (let n = 0; n < 3; n++) {
@@ -158,10 +223,16 @@ export function landscape(g, width, height, sunrise = false) {
           g.lineTo(x(q, u), depth(q))
         }
         g.globalAlpha = (0.25 + alpha) * Math.sin(t * PI) ** 0.65
-        g.strokeStyle = n === 0 ? "#ff957a" : "#ffe1b4"
+        g.strokeStyle = daylight ? "#fff2d2" : n === 0 ? "#ff957a" : "#ffe1b4"
         g.lineWidth = 0.6 + t * 1.22
         g.stroke()
       }
+    }
+    if (daylight) {
+      g.globalAlpha = 1
+      daylight.reflection(g, (time * 2 * PI) / 6.4)
+      g.restore()
+      return
     }
     const halo = g.createRadialGradient(0, 0, 0, 0, 0, 39)
     halo.addColorStop(0, "#ffb980")
@@ -177,7 +248,8 @@ export function landscape(g, width, height, sunrise = false) {
     const x = Math.min(1, Math.max(0, t))
     return x * x * x * (10 + x * (6 * x - 15))
   }
-  paintSky(w)
+  if (daylight) paintDaylight()
+  else paintSky(w)
   return (ms) => {
     const seconds = ms / 1000
     const light = sunrise ? ease(seconds / 4.65) : 1

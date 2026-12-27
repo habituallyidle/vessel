@@ -1,6 +1,6 @@
 import { useContext, useRef, useEffect, useState, type ReactNode } from "react"
 import { Link } from "vessel-react"
-import { Mark, Sun, Moon, Menu } from "./icons"
+import { Mark, GitHubIcon, Sun, Moon, Menu } from "./icons"
 import { CopyAction } from "./copy-action"
 import { Artwork } from "./artwork"
 import { Theme } from "./theme"
@@ -46,9 +46,6 @@ function Links({ current }: NavigationProps) {
       <Link href={changelog.path} aria-current={current === "changelog" ? "page" : undefined}>
         {changelog.title}
       </Link>
-      <a href={github} target="_blank" rel="noreferrer">
-        GitHub
-      </a>
     </>
   )
 }
@@ -92,6 +89,10 @@ export function Header({ current }: NavigationProps) {
       <nav aria-label="Primary" id="topbar">
         <Brand />
         <Links current={current} />
+        <a className="github" href={github} target="_blank" rel="noreferrer">
+          <GitHubIcon />
+          GitHub
+        </a>
         <button
           id="theme"
           onClick={toggle}

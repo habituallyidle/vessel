@@ -176,7 +176,7 @@ body {
     text-decoration-color: currentColor;
   }
 }
-:is(#topbar, #phoneNav, #resources) a[href^="https://github.com/"] {
+:is(#topbar, #resources) a[href^="https://github.com/"] {
   text-decoration: none;
 }
 
@@ -185,7 +185,7 @@ body {
   display: none;
 }
 @media (max-width: 700px) {
-  #topbar > a:not(.brand) {
+  #topbar > a:not(.brand, .github) {
     display: none;
   }
   #topbar .brand {

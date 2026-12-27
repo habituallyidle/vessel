@@ -127,12 +127,27 @@ async function checkHero(browser, origin, width, theme, deviceScaleFactor = 1) {
     }, frame)
     assert.ok(unchanged, 'Hero changed during hydration in ' + theme + ' mode')
     assert.deepEqual(await frame.evaluate(first => first.resets), [], 'Still frame was redrawn during hydration')
+    async function checkFooter(light) {
+      await page.waitForFunction(expected => {
+        const canvas = document.querySelector('.afterglow canvas')
+        const { width, height } = canvas
+        if (!width || !height) return false
+        // Sample the sky in the corner, away from the moving river and sun.
+        const [red, , , alpha] = canvas.getContext('2d').getImageData(1, 1, 1, 1).data
+        return expected ? red > 220 && alpha === 255 : alpha < 64 || red < 80
+      }, light)
+      const backgrounds = await page.locator('.starter .prompt').evaluateAll(nodes =>
+        nodes.map(node => getComputedStyle(node).backgroundColor))
+      assert.equal(backgrounds[0], backgrounds[1], 'Footer and hero setup prompts should match')
+    }
+    await checkFooter(theme === 'light')
     const routing = await page.locator('.signals .route-card').boundingBox()
     const shipping = await page.locator('.signals .ship-card').boundingBox()
     if (width <= 800) assert.ok(shipping.y >= routing.y + routing.height, 'Shipping should follow routing on mobile')
     else assert.ok(shipping.x < routing.x && shipping.y === routing.y, 'Shipping should sit left of routing on desktop')
     await page.keyboard.press('t')
     await page.waitForFunction(first => first.canvas.toDataURL() !== first.url, frame, { timeout: 5000 })
+    await checkFooter(theme !== 'light')
     await page.setViewportSize({ width: width - 40, height: 900 })
     await page.waitForFunction(first => first.canvas.width === Math.round(innerWidth * Math.min(devicePixelRatio, 3)), frame, { timeout: 5000 })
     const still = await page.evaluateHandle(() => document.querySelector('canvas.hero').toDataURL())
@@ -432,17 +447,16 @@ export async function checkBrowser(origin, paths, boot) {
       assert.deepEqual(await labels.allTextContents(), ['Vessel', 'Vessel', 'Vessel'], path)
       const active = chapters.some(c => c.path === path) ? ['Documentation']
         : path.startsWith('/benchmarks') ? ['Benchmarks'] : path === '/changelog' ? ['Changelog'] : []
+      const links = [['Documentation', '/start'], ['Benchmarks', '/benchmarks'], ['Changelog', '/changelog']]
+      const repo = ['GitHub', 'https://github.com/handotdev/vessel']
       for (const menu of ['#topbar', '#phoneNav']) {
         assert.deepEqual(await page.locator(menu + ' a:not(.brand)').evaluateAll(links =>
-          links.map(a => [a.textContent, a.getAttribute('href')])), [
-          ['Documentation', '/start'], ['Benchmarks', '/benchmarks'], ['Changelog', '/changelog'],
-          ['GitHub', 'https://github.com/handotdev/vessel']
-        ], path)
+          links.map(a => [a.textContent, a.getAttribute('href')])), menu === '#topbar' ? [...links, repo] : links, path)
         assert.deepEqual(await page.locator(menu + ' [aria-current="page"]').allTextContents(), active, path)
       }
       const github = page.locator('nav a[href^="https://github.com/"]')
       assert.deepEqual(await github.evaluateAll(links => links.map(a => getComputedStyle(a).textDecorationLine)),
-        ['none', 'none', 'none'], path)
+        ['none', 'none'], path)
       assert.equal(await page.getByRole('link', { name: 'Vessel home', exact: true }).count(), 2, path)
     }
 
@@ -511,6 +525,16 @@ export async function checkBrowser(origin, paths, boot) {
         assert.deepEqual(readings, [true, true])
       }
     }
+
+    const initial = page.viewportSize()
+    const repo = page.locator('#topbar').getByRole('link', { name: 'GitHub', exact: true })
+    for (const width of [320, 390, 700, 701, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      assert.ok(await repo.locator('svg[aria-hidden="true"]').isVisible(), 'Missing GitHub icon at ' + width)
+      const box = await repo.boundingBox()
+      assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, 'GitHub link at ' + width)
+    }
+    await page.setViewportSize(initial)
 
     const starters = ['#heroStart', '#command']
     for (const id of starters) {
